@@ -109,12 +109,22 @@ def get_ext_modules():
     if DG_SKIP_CUDA_BUILD:
         return []
 
-    return [CUDAExtension(name='deep_gemm_cpp',
-                          sources=sources,
-                          include_dirs=build_include_dirs,
-                          libraries=build_libraries,
-                          library_dirs=build_library_dirs,
-                          extra_compile_args=cxx_flags)]
+    # Ensure runtime linker can find PyTorch's private libs (libc10, libtorch, etc.).
+    # Put torch/lib alongside the extension ($ORIGIN/torch/lib) so it works in site-packages.
+    link_args = [
+        "-Wl,-rpath,$ORIGIN",
+        "-Wl,-rpath,$ORIGIN/torch/lib",
+    ]
+
+    return [CUDAExtension(
+        name='deep_gemm_cpp',
+        sources=sources,
+        include_dirs=build_include_dirs,
+        libraries=build_libraries,
+        library_dirs=build_library_dirs,
+        extra_compile_args=cxx_flags,
+        extra_link_args=link_args,
+    )]
 
 
 class CustomBuildPy(build_py):
